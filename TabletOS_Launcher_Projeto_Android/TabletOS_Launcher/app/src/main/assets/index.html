@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tablet OS Launcher</title>
+  <style>
+    :root {
+      --bg: #0c0e12;
+      --surface: #151820;
+      --surface-2: #1d222d;
+      --surface-hover: #252b39;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #f4f6fa;
+      --muted: #94a0b5;
+      --accent: #38bdf8;
+      --red: #ef233c;
+      --success: #22c55e;
+      --radius-lg: 22px;
+      --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      user-select: none;
+    }
+
+    .os-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      padding: 10px 14px 12px;
+      gap: 10px;
+    }
+
+    /* Top Status Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 6px;
+      flex-shrink: 0;
+    }
+    .top-left { display: flex; align-items: baseline; gap: 10px; }
+    .clock-time { font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .clock-date { font-size: 0.84rem; color: var(--muted); text-transform: capitalize; }
+    .top-right { display: flex; align-items: center; gap: 8px; }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); }
+
+    /* Workspace */
+    .workspace {
+      flex: 1;
+      display: flex;
+      gap: 12px;
+      min-height: 0;
+    }
+
+    /* Left Vertical Sidebar Dock */
+    .sidebar {
+      width: 64px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 10px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .side-group { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+
+    .side-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .side-btn.active { background: var(--surface-hover); color: var(--text); border-color: var(--border-strong); }
+    .side-btn.yt { color: #ef233c; }
+    .side-btn:active { transform: scale(0.93); }
+    .side-btn svg { width: 22px; height: 22px; fill: currentColor; }
+
+    /* Main Area */
+    .main-stage {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .main-stage::-webkit-scrollbar { width: 4px; }
+    .main-stage::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 99px; }
+
+    /* Hero Banner */
+    .hero {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 14px 18px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(120deg, #1a2233 0%, #151822 55%, #1f1723 100%);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .hero-thumb {
+      width: 170px;
+      height: 98px;
+      border-radius: 14px;
+      flex-shrink: 0;
+      background: radial-gradient(circle at 30% 30%, #2563eb 0%, #0f172a 75%);
+      border: 1px solid rgba(255,255,255,0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .play-circle {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.94);
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      padding-left: 3px;
+    }
+    .hero-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+    .hero-top { display: flex; align-items: center; gap: 8px; }
+    .yt-pill { background: #dc2626; color: #fff; padding: 3px 9px; border-radius: 7px; font-size: 0.74rem; font-weight: 700; }
+    .sub-pill { background: rgba(255,255,255,0.08); color: var(--muted); padding: 3px 9px; border-radius: 7px; font-size: 0.74rem; font-weight: 600; }
+
+    .search-row { display: flex; gap: 8px; align-items: center; }
+    .search-row input {
+      flex: 1;
+      min-width: 120px;
+      background: rgba(0,0,0,0.32);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 12px;
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .btn {
+      padding: 9px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.95); }
+    .btn-red { background: var(--red); border-color: transparent; color: #fff; }
+    .btn-blue { background: var(--accent); border-color: transparent; color: #06131f; }
+
+    /* Tabs */
+    .tabs-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .tabs { display: flex; gap: 8px; }
+    .tab-btn {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: var(--text); color: var(--bg); border-color: transparent; }
+
+    /* Native Apps Grid */
+    .app-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+      gap: 11px;
+      padding-bottom: 14px;
+    }
+
+    .tile {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 15px 8px 12px;
+      border-radius: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      min-height: 114px;
+      text-align: center;
+    }
+    .tile:active { transform: scale(0.95); background: var(--surface-hover); }
+
+    .tile img {
+      width: 50px;
+      height: 50px;
+      border-radius: 13px;
+      object-fit: contain;
+    }
+    .tile-fallback {
+      width: 50px;
+      height: 50px;
+      border-radius: 13px;
+      background: #2563eb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      font-weight: 800;
+    }
+    .tile-name {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text);
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .tile-star {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 24px;
+      height: 24px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.9rem;
+      opacity: 0.45;
+    }
+    .tile-star.fav { color: #fbbf24; opacity: 1; }
+
+    /* Desk Clock */
+    .desk-clock {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      color: #f8fafc;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 99;
+    }
+    .desk-clock.open { display: flex; }
+    .desk-clock-time { font-size: 22vh; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+    .desk-clock-date { font-size: 4vh; color: #94a3b8; text-transform: capitalize; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="os-shell">
+    <header class="topbar">
+      <div class="top-left">
+        <span id="clockTime" class="clock-time">20:00</span>
+        <span id="clockDate" class="clock-date">sáb, 12 dez</span>
+      </div>
+      <div class="top-right">
+        <span class="chip" id="wifiChip"><span class="dot"></span><span id="wifiTxt">Wi-Fi</span></span>
+        <span class="chip" id="batChip">🔋 --%</span>
+        <span class="chip" id="clockModeBtn">🕒 Relógio</span>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="sidebar">
+        <div class="side-group">
+          <button class="side-btn active" id="navHome" title="Favoritos">
+            <svg viewBox="0 0 24 24"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3l9-8z"/></svg>
+          </button>
+          <button class="side-btn yt" id="navYt" title="Abrir YouTube Nativo">
+            <svg viewBox="0 0 24 24"><path d="M21.6 7.2a2.7 2.7 0 0 0-1.9-1.9C18 4.8 12 4.8 12 4.8s-6 0-7.7.5a2.7 2.7 0 0 0-1.9 1.9C2 8.9 2 12 2 12s0 3.1.4 4.8a2.7 2.7 0 0 0 1.9 1.9c1.7.5 7.7.5 7.7.5s6 0 7.7-.5a2.7 2.7 0 0 0 1.9-1.9c.4-1.7.4-4.8.4-4.8s0-3.1-.4-4.8zM10 15.2V8.8l5.2 3.2-5.2 3.2z"/></svg>
+          </button>
+          <button class="side-btn" id="navWeb" title="Abrir Navegador">
+            <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.9 6h-3.1a14 14 0 0 0-1.4-3.6A8.1 8.1 0 0 1 18.9 8zM12 4.1c.8 1.2 1.5 2.5 1.9 3.9h-3.8c.4-1.4 1.1-2.7 1.9-3.9zM4.3 14a7.9 7.9 0 0 1 0-4h3.4a16 16 0 0 0 0 4H4.3zm.8 2h3.1c.3 1.3.8 2.5 1.4 3.6A8.1 8.1 0 0 1 5.1 16zm3.1-8H5.1a8.1 8.1 0 0 1 4.5-3.6A14 14 0 0 0 8.2 8zM12 19.9c-.8-1.2-1.5-2.5-1.9-3.9h3.8c-.4 1.4-1.1 2.7-1.9 3.9zM14.3 14H9.7a14 14 0 0 1 0-4h4.6a14 14 0 0 1 0 4zm.1 5.6c.6-1.1 1.1-2.3 1.4-3.6h3.1a8.1 8.1 0 0 1-4.5 3.6zm1.9-5.6a16 16 0 0 0 0-4h3.4a7.9 7.9 0 0 1 0 4h-3.4z"/></svg>
+          </button>
+          <button class="side-btn" id="navAll" title="Todos os Apps Instalados">
+            <svg viewBox="0 0 24 24"><path d="M4 4h4v4H4V4zm6 0h4v4h-4V4zm6 0h4v4h-4V4zM4 10h4v4H4v-4zm6 0h4v4h-4v-4zm6 0h4v4h-4v-4zM4 16h4v4H4v-4zm6 0h4v4h-4v-4zm6 0h4v4h-4v-4z"/></svg>
+          </button>
+        </div>
+
+        <div class="side-group">
+          <button class="side-btn" id="navSettings" title="Configurações do Android">
+            <svg viewBox="0 0 24 24"><path d="M19.1 12.9c.1-.3.1-.6.1-.9s0-.6-.1-.9l2-1.6a.5.5 0 0 0 .1-.6l-1.9-3.3a.5.5 0 0 0-.6-.2l-2.4 1a7 7 0 0 0-1.6-.9l-.4-2.5a.5.5 0 0 0-.5-.4h-3.8a.5.5 0 0 0-.5.4l-.4 2.5a7 7 0 0 0-1.6.9l-2.4-1a.5.5 0 0 0-.6.2L2.7 8.9a.5.5 0 0 0 .1.6l2 1.6c-.1.3-.1.6-.1.9s0 .6.1.9l-2 1.6a.5.5 0 0 0-.1.6l1.9 3.3a.5.5 0 0 0 .6.2l2.4-1c.5.4 1 .7 1.6.9l.4 2.5a.5.5 0 0 0 .5.4h3.8a.5.5 0 0 0 .5-.4l.4-2.5c.6-.2 1.1-.5 1.6-.9l2.4 1a.5.5 0 0 0 .6-.2l1.9-3.3a.5.5 0 0 0-.1-.6l-2-1.6zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
+          </button>
+        </div>
+      </aside>
+
+      <main class="main-stage">
+        <section class="hero">
+          <div class="hero-thumb" id="heroYtBtn">
+            <div class="play-circle">▶</div>
+          </div>
+          <div class="hero-body">
+            <div class="hero-top">
+              <span class="yt-pill">▶ YouTube Nativo</span>
+              <span class="sub-pill">Tablet OS · Galaxy J6+</span>
+            </div>
+            <div class="search-row">
+              <input id="searchInput" type="text" placeholder="Filtrar apps instalados ou pesquisar no YouTube / Google..." autocomplete="off" />
+              <button class="btn btn-red" id="btnSearchYt">▶ YouTube</button>
+              <button class="btn btn-blue" id="btnSearchGoogle">🔍 Google</button>
+            </div>
+          </div>
+        </section>
+
+        <div class="tabs-bar">
+          <div class="tabs">
+            <button class="tab-btn active" id="tabFav">★ Favoritos</button>
+            <button class="tab-btn" id="tabAll">Todos os Apps</button>
+          </div>
+          <button class="tab-btn" id="btnHomePicker">Trocar Launcher Padrão</button>
+        </div>
+
+        <div id="appGrid" class="app-grid"></div>
+      </main>
+    </div>
+  </div>
+
+  <div id="deskClock" class="desk-clock">
+    <div id="deskTime" class="desk-clock-time">20:00</div>
+    <div id="deskDate" class="desk-clock-date">sábado, 12 de dezembro</div>
+  </div>
+
+  <script>
+    (function () {
+      const FAV_KEY = "tabletos_native_favs_v1";
+      const DEFAULT_FAVS = [
+        "com.google.android.youtube",
+        "com.google.android.apps.youtube.music",
+        "com.android.chrome",
+        "com.android.vending",
+        "com.android.settings",
+        "com.sec.android.app.myfiles"
+      ];
+
+      let allApps = [];
+      let favs = [];
+      let currentTab = "fav";
+
+      function loadFavs() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(FAV_KEY) || "null");
+          favs = Array.isArray(saved) ? saved : DEFAULT_FAVS.slice();
+        } catch (e) {
+          favs = DEFAULT_FAVS.slice();
+        }
+      }
+
+      function saveFavs() {
+        try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch (e) {}
+      }
+
+      function loadInstalledApps() {
+        if (window.AndroidBridge && window.AndroidBridge.getInstalledAppsJson) {
+          try {
+            allApps = JSON.parse(window.AndroidBridge.getInstalledAppsJson());
+          } catch (e) {
+            allApps = [];
+          }
+        }
+        // Se nenhum dos favoritos padrao existir no aparelho, mostra todos na primeira vez
+        const hasAnyFav = allApps.some(a => favs.includes(a.pkg));
+        if (!hasAnyFav && allApps.length > 0) {
+          currentTab = "all";
+          updateTabsUI();
+        }
+        renderApps();
+      }
+
+      function updateTabsUI() {
+        document.getElementById("tabFav").classList.toggle("active", currentTab === "fav");
+        document.getElementById("tabAll").classList.toggle("active", currentTab === "all");
+        document.getElementById("navHome").classList.toggle("active", currentTab === "fav");
+        document.getElementById("navAll").classList.toggle("active", currentTab === "all");
+      }
+
+      function renderApps() {
+        const grid = document.getElementById("appGrid");
+        const q = document.getElementById("searchInput").value.trim().toLowerCase();
+
+        const list = allApps.filter(app => {
+          if (q) return app.name.toLowerCase().includes(q) || app.pkg.toLowerCase().includes(q);
+          if (currentTab === "fav") return favs.includes(app.pkg);
+          return true;
+        });
+
+        grid.innerHTML = "";
+        list.forEach(app => {
+          const tile = document.createElement("div");
+          tile.className = "tile";
+
+          const star = document.createElement("button");
+          star.className = "tile-star" + (favs.includes(app.pkg) ? " fav" : "");
+          star.textContent = favs.includes(app.pkg) ? "★" : "☆";
+          star.onclick = (e) => {
+            e.stopPropagation();
+            if (favs.includes(app.pkg)) favs = favs.filter(p => p !== app.pkg);
+            else favs.push(app.pkg);
+            saveFavs();
+            renderApps();
+          };
+
+          if (app.icon) {
+            const img = document.createElement("img");
+            img.src = app.icon;
+            tile.appendChild(img);
+          } else {
+            const fb = document.createElement("div");
+            fb.className = "tile-fallback";
+            fb.textContent = app.name.charAt(0).toUpperCase();
+            tile.appendChild(fb);
+          }
+
+          const name = document.createElement("div");
+          name.className = "tile-name";
+          name.textContent = app.name;
+
+          tile.appendChild(star);
+          tile.appendChild(name);
+          tile.onclick = () => {
+            if (window.AndroidBridge) window.AndroidBridge.launchApp(app.pkg);
+          };
+          grid.appendChild(tile);
+        });
+      }
+
+      function updateClock() {
+        const now = new Date();
+        const t = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+        document.getElementById("clockTime").textContent = t;
+        document.getElementById("clockDate").textContent = now.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "short" });
+        document.getElementById("deskTime").textContent = t;
+        document.getElementById("deskDate").textContent = now.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" });
+      }
+
+      window.refreshNativeStatus = function () {
+        if (!window.AndroidBridge || !window.AndroidBridge.getDeviceStatsJson) return;
+        try {
+          const s = JSON.parse(window.AndroidBridge.getDeviceStatsJson());
+          if (s.battery >= 0) {
+            document.getElementById("batChip").textContent = (s.charging ? "⚡ " : "🔋 ") + s.battery + "%";
+          }
+          document.getElementById("wifiTxt").textContent = s.wifiSpeed > 0 ? ("Wi-Fi " + s.wifiSpeed + " Mbps") : "Wi-Fi";
+        } catch (e) {}
+      };
+
+      window.handleNativeBack = function () {
+        const dc = document.getElementById("deskClock");
+        if (dc.classList.contains("open")) {
+          dc.classList.remove("open");
+          return;
+        }
+        if (document.getElementById("searchInput").value) {
+          document.getElementById("searchInput").value = "";
+          renderApps();
+        }
+      };
+
+      // Events
+      document.getElementById("tabFav").onclick = () => { currentTab = "fav"; updateTabsUI(); renderApps(); };
+      document.getElementById("tabAll").onclick = () => { currentTab = "all"; updateTabsUI(); renderApps(); };
+      document.getElementById("navHome").onclick = () => { currentTab = "fav"; updateTabsUI(); renderApps(); };
+      document.getElementById("navAll").onclick = () => { currentTab = "all"; updateTabsUI(); renderApps(); };
+      document.getElementById("navYt").onclick = () => {
+        if (window.AndroidBridge && !window.AndroidBridge.launchApp("com.google.android.youtube")) {
+          window.AndroidBridge.openSearch("", "youtube");
+        }
+      };
+      document.getElementById("heroYtBtn").onclick = document.getElementById("navYt").onclick;
+      document.getElementById("navWeb").onclick = () => {
+        if (window.AndroidBridge && !window.AndroidBridge.launchApp("com.android.chrome")) {
+          window.AndroidBridge.openSearch("", "google");
+        }
+      };
+      document.getElementById("navSettings").onclick = () => window.AndroidBridge && window.AndroidBridge.openAndroidSettings();
+      document.getElementById("wifiChip").onclick = () => window.AndroidBridge && window.AndroidBridge.openWifiSettings();
+      document.getElementById("btnHomePicker").onclick = () => window.AndroidBridge && window.AndroidBridge.openHomeSettings();
+      document.getElementById("clockModeBtn").onclick = () => document.getElementById("deskClock").classList.add("open");
+      document.getElementById("deskClock").onclick = () => document.getElementById("deskClock").classList.remove("open");
+
+      document.getElementById("searchInput").oninput = renderApps;
+      document.getElementById("btnSearchYt").onclick = () => {
+        const q = document.getElementById("searchInput").value;
+        if (window.AndroidBridge) window.AndroidBridge.openSearch(q, "youtube");
+      };
+      document.getElementById("btnSearchGoogle").onclick = () => {
+        const q = document.getElementById("searchInput").value;
+        if (window.AndroidBridge) window.AndroidBridge.openSearch(q, "google");
+      };
+
+      loadFavs();
+      updateClock();
+      setInterval(updateClock, 10000);
+      loadInstalledApps();
+      window.refreshNativeStatus();
+      setInterval(window.refreshNativeStatus, 15000);
+    })();
+  </script>
+</body>
+</html>

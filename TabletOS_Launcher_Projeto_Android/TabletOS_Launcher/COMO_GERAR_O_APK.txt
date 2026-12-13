@@ -1,0 +1,23 @@
+================================================================
+  COMO GERAR O SEU PROPRIO APK (TabletOS_Launcher_J6Plus.apk)
+================================================================
+
+Este projeto cria o SEU PROPRIO Launcher Android nativo para o Galaxy J6+:
+- Abre TODOS os aplicativos instalados no J6+ (com os icones reais!)
+- Substitui a tela inicial da Samsung (One UI Home) sem Fully Kiosk
+- Ja inicia travado em Paisagem + Tela Cheia Imersiva ao ligar o aparelho
+
+OPCAO 1 — COMPILAR NA NUVEM DE GRACA PELO GITHUB (SEM INSTALAR NADA NO PC)
+1. Crie um repositorio novo (pode ser privado) em https://github.com/new
+2. Extraia esta pasta e envie todos os arquivos para o repositorio
+   (inclusive a pasta oculta .github/workflows/build-apk.yml).
+3. No GitHub, clique na aba "Actions" -> aguarde ~2 minutos o build ficar verde.
+4. Clique no build concluido e baixe o arquivo "TabletOS_Launcher_J6Plus_APK".
+5. Descompacte o .apk e instale no Galaxy J6+ usando a OPCAO 8 do nosso
+   Android_ModoTablet_J6Plus.ps1 (arraste o .apk na janela e aperte Enter).
+6. Use a OPCAO 7 -> [3] do script para definir "Tablet OS" como App de inicio padrao!
+
+OPCAO 2 — SE VOCE TIVER ANDROID STUDIO NO PC
+1. Abra a pasta TabletOS_Launcher no Android Studio.
+2. Menu Build -> Build Bundle(s) / APK(s) -> Build APK(s).
+3. Instale o app-debug.apk gerado no J6+ pela OPCAO 8 do script USB.
